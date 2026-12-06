@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>단체장 경력과 지자체 혁신평가</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+  body { font-family: -apple-system, "Pretendard", "Noto Sans KR", sans-serif; margin: 0; padding: 24px; color: #222; background: #fafafa; }
+  h1 { font-size: 1.4rem; margin: 0 0 4px; }
+  .sub { color: #666; font-size: 0.9rem; margin-bottom: 20px; }
+  .card { background: #fff; border: 1px solid #e5e5e5; border-radius: 8px; padding: 16px; margin-bottom: 16px; max-width: 900px; }
+  table { border-collapse: collapse; width: 100%; font-size: 0.9rem; }
+  th, td { border-bottom: 1px solid #eee; padding: 6px 8px; text-align: right; }
+  th:first-child, td:first-child { text-align: left; }
+  .note { font-size: 0.8rem; color: #888; line-height: 1.5; }
+</style>
+</head>
+<body>
+<h1>단체장 경력 분류와 지자체 혁신평가 점수</h1>
+<div class="sub" id="meta">데이터 로딩 중…</div>
+
+<div class="card">
+  <canvas id="careerChart" height="120"></canvas>
+  <p class="note">막대: 경력 범주별 혁신평가 종합점수의 해당 연도 평균 대비 편차. 오차막대: 95% 신뢰구간.</p>
+</div>
+
+<div class="card">
+  <h3 style="margin-top:0">상관분석 결과</h3>
+  <table id="corrTable">
+    <thead><tr><th>변수</th><th>유형</th><th>r</th><th>p</th><th>n</th></tr></thead>
+    <tbody></tbody>
+  </table>
+  <p class="note">연도 효과를 제거하기 위해 각 해 평균 대비 편차로 계산했다. 상관은 인과가 아니다.</p>
+</div>
+
+<script>
+fetch("data.json").then(r => r.json()).then(d => {
+  document.getElementById("meta").textContent =
+    `평가연도 ${d.years[0]}–${d.years[d.years.length-1]} · 관측치 ${d.n_obs} · 갱신 ${d.updated.slice(0,10)}`;
+
+  new Chart(document.getElementById("careerChart"), {
+    type: "bar",
+    data: {
+      labels: d.career.map(c => `${c.category} (n=${c.n})`),
+      datasets: [{ label: "평균 편차", data: d.career.map(c => c.mean_dev), backgroundColor: "#4C78A8" }]
+    },
+    options: {
+      plugins: { legend: { display: false } },
+      scales: { y: { title: { display: true, text: "종합점수 편차" } } }
+    }
+  });
+
+  const tbody = document.querySelector("#corrTable tbody");
+  d.correlations.forEach(c => {
+    const tr = document.createElement("tr");
+    [c.var, c.type, c.r.toFixed(3), c.p.toFixed(4), c.n].forEach(v => {
+      const td = document.createElement("td"); td.textContent = v; tr.appendChild(td);
+    });
+    tbody.appendChild(tr);
+  });
+}).catch(() => {
+  document.getElementById("meta").textContent = "data.json을 불러오지 못했습니다. scripts/analyze.py를 먼저 실행하세요.";
+});
+</script>
+</body>
+</html>
