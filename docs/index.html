@@ -269,6 +269,7 @@ function drawCareer(rs) {
   const data = { labels: CAREERS.map((c, i) => [c, 'n=' + vals[i].n]), datasets: [{ data: rates.map(v => v * 100), backgroundColor: SERIES(), borderRadius: 4, borderSkipped: 'bottom', maxBarThickness: 64 }] };
   const opts = baseOpts('우수 이상 선정률');
   opts.plugins.whisker = { lo: ci.map(c => c[0]), hi: ci.map(c => c[1]), ref: overall };
+  opts.scales.y.suggestedMax = Math.ceil(Math.max(...ci.map(c => isNaN(c[1]) ? 0 : c[1])) * 20) * 5;
   opts.plugins.tooltip.callbacks = { title: i => CAREERS[i[0].dataIndex], label: i => { const v = vals[i.dataIndex], c = ci[i.dataIndex]; return [`선정률 ${pct(rates[i.dataIndex])} (${v.k}/${v.n})`, `95% CI ${pct(c[0])}–${pct(c[1])}`]; } };
   if (charts.career) { charts.career.data = data; charts.career.options = opts; charts.career.update(); }
   else charts.career = new Chart(document.getElementById('c-career'), { type: 'bar', data, options: opts, plugins: [whisker] });
@@ -325,6 +326,7 @@ function drawParty(rs) {
   const data = { labels: P.map((p, i) => [p, 'n=' + vals[i].n]), datasets: [{ data: vals.map(v => v.n ? v.k / v.n * 100 : null), backgroundColor: css('--s1'), borderRadius: 4, maxBarThickness: 56 }] };
   const opts = baseOpts('선정률');
   opts.plugins.whisker = { lo: ci.map(c => c[0]), hi: ci.map(c => c[1]), ref: rs.reduce((a, r) => a + r.sel, 0) / rs.length };
+  opts.scales.y.suggestedMax = Math.ceil(Math.max(...ci.map(c => isNaN(c[1]) ? 0 : c[1])) * 20) * 5;
   opts.plugins.tooltip.callbacks = { title: i => P[i[0].dataIndex], label: i => { const v = vals[i.dataIndex]; return `선정률 ${i.raw == null ? '–' : i.raw.toFixed(1) + '%'} (${v.k}/${v.n})`; } };
   if (charts.party) { charts.party.data = data; charts.party.options = opts; charts.party.update(); }
   else charts.party = new Chart(document.getElementById('c-party'), { type: 'bar', data, options: opts, plugins: [whisker] });
@@ -335,7 +337,7 @@ function drawForest() {
     .map(r => ({ v: r['변수'], b: r['계수'], lo: r['CI하한'], hi: r['CI상한'], p: r['p'], n: r['n'] }));
   const labels = rows.map(r => r.v.replace('경력:', '경력 · ').replace('정당:', '정당 · '));
   const data = { labels, datasets: [{ data: rows.map((r, i) => ({ x: r.b * 100, y: i })), backgroundColor: rows.map(r => r.p < 0.05 ? css('--sig') : css('--text-primary')), pointRadius: 6, pointHoverRadius: 8 }] };
-  const lim = Math.max(10, ...rows.map(r => Math.max(Math.abs(r.lo), Math.abs(r.hi)) * 100)) * 1.05;
+  const lim = Math.ceil(Math.max(10, ...rows.map(r => Math.max(Math.abs(r.lo), Math.abs(r.hi)) * 100)) / 10) * 10;
   const opts = { responsive: true, maintainAspectRatio: false, layout: { padding: { left: 8, right: 12 } },
     plugins: { legend: { display: false }, ciBars: { rows }, tooltip: { backgroundColor: css('--surface-1'), titleColor: css('--text-primary'), bodyColor: css('--text-primary'), borderColor: css('--line'), borderWidth: 1,
       callbacks: { title: i => labels[i[0].dataIndex], label: i => { const r = rows[i.dataIndex]; return [`${(r.b * 100).toFixed(1)}%p  (95% CI ${(r.lo * 100).toFixed(1)} ~ ${(r.hi * 100).toFixed(1)})`, `p = ${r.p < 0.001 ? '<0.001' : r.p.toFixed(3)}, n = ${r.n}`]; } } } },
