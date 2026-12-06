@@ -6,61 +6,157 @@
 <title>단체장 경력과 지자체 혁신평가</title>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <style>
-  body { font-family: -apple-system, "Pretendard", "Noto Sans KR", sans-serif; margin: 0; padding: 24px; color: #222; background: #fafafa; }
-  h1 { font-size: 1.4rem; margin: 0 0 4px; }
-  .sub { color: #666; font-size: 0.9rem; margin-bottom: 20px; }
-  .card { background: #fff; border: 1px solid #e5e5e5; border-radius: 8px; padding: 16px; margin-bottom: 16px; max-width: 900px; }
-  table { border-collapse: collapse; width: 100%; font-size: 0.9rem; }
-  th, td { border-bottom: 1px solid #eee; padding: 6px 8px; text-align: right; }
+  :root { --ink:#1f2328; --muted:#6b7280; --line:#e5e7eb; --bg:#fafafa; --accent:#4C78A8; --warm:#F58518; --red:#E45756; }
+  body { font-family: -apple-system, "Pretendard", "Noto Sans KR", sans-serif; margin:0; padding:24px 16px 48px; color:var(--ink); background:var(--bg); }
+  main { max-width: 920px; margin: 0 auto; }
+  h1 { font-size: 1.45rem; margin: 0 0 6px; }
+  h2 { font-size: 1.05rem; margin: 0 0 10px; }
+  .sub { color: var(--muted); font-size: .9rem; margin-bottom: 20px; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:10px; padding:16px; margin-bottom:16px; }
+  .kpis { display:grid; grid-template-columns: repeat(auto-fit, minmax(150px,1fr)); gap:12px; margin-bottom:16px; }
+  .kpi { background:#fff; border:1px solid var(--line); border-radius:10px; padding:12px 14px; }
+  .kpi b { display:block; font-size:1.35rem; }
+  .kpi span { color:var(--muted); font-size:.8rem; }
+  table { border-collapse: collapse; width: 100%; font-size: .88rem; }
+  th, td { border-bottom: 1px solid #eee; padding: 6px 8px; text-align: right; white-space: nowrap; }
   th:first-child, td:first-child { text-align: left; }
-  .note { font-size: 0.8rem; color: #888; line-height: 1.5; }
+  .sig { color: var(--red); font-weight: 600; }
+  .note { font-size: .8rem; color: var(--muted); line-height: 1.6; }
+  .tabs button { border:1px solid var(--line); background:#fff; border-radius:6px; padding:4px 10px; margin-right:4px; cursor:pointer; font-size:.85rem; }
+  .tabs button.on { background: var(--ink); color:#fff; border-color: var(--ink); }
+  footer { margin-top: 28px; font-size: .8rem; color: var(--muted); text-align:center; }
+  footer a { color: inherit; }
+  .lab { font-family: "D-DIN", "DIN Alternate", "Bahnschrift", sans-serif; font-weight:700; letter-spacing:.14em; font-size:.95rem; color:var(--ink); }
+  .lab sup { color: var(--red); }
 </style>
 </head>
 <body>
-<h1>단체장 경력 분류와 지자체 혁신평가 점수</h1>
+<main>
+<h1>단체장 경력과 지자체 혁신평가</h1>
 <div class="sub" id="meta">데이터 로딩 중…</div>
 
+<div class="kpis" id="kpis"></div>
+
 <div class="card">
-  <canvas id="careerChart" height="120"></canvas>
-  <p class="note">막대: 경력 범주별 혁신평가 종합점수의 해당 연도 평균 대비 편차. 오차막대: 95% 신뢰구간.</p>
+  <h2>경력 분류별 우수기관 선정률</h2>
+  <canvas id="careerChart" height="130"></canvas>
+  <p class="note">우수 이상(최우수 포함)으로 선정된 비율. 오차막대는 Wilson 95% 신뢰구간, 점선은 전체 평균.</p>
 </div>
 
 <div class="card">
-  <h3 style="margin-top:0">상관분석 결과</h3>
-  <table id="corrTable">
-    <thead><tr><th>변수</th><th>유형</th><th>r</th><th>p</th><th>n</th></tr></thead>
+  <h2>행정경력 구간별 선정률</h2>
+  <canvas id="adminChart" height="110"></canvas>
+</div>
+
+<div class="card">
+  <h2>상관분석</h2>
+  <div class="tabs" id="tabs">
+    <button data-t="우수이상_편차" class="on">우수 이상 선정</button>
+    <button data-t="등급점수_편차">등급점수(0·1·2)</button>
+  </div>
+  <table id="corrTable" style="margin-top:10px">
+    <thead><tr><th>변수</th><th>방법</th><th>r</th><th>p</th><th>n</th></tr></thead>
     <tbody></tbody>
   </table>
-  <p class="note">연도 효과를 제거하기 위해 각 해 평균 대비 편차로 계산했다. 상관은 인과가 아니다.</p>
+  <p class="note">혁신평가는 평가군(시·군·구)별 상대평가라 연도×평가군 평균을 뺀 편차로 계산했다. 빨간 글씨는 p&lt;0.05. 상관은 인과가 아니며, 재정여건·인구규모 등 지역 특성이 경력과 함께 움직일 수 있다.</p>
 </div>
 
+<footer>
+  <div class="lab">LLOYD'S BALCONY LAB<sup>*</sup></div>
+  <div>*아직 실험 중 · with claude · <a href="https://github.com/lloydknam">GitHub(@lloydknam)</a></div>
+  <div style="margin-top:6px">자료: 행정안전부 지방자치단체 혁신평가 결과, 중앙선거관리위원회 후보자 정보</div>
+</footer>
+</main>
+
 <script>
+const pct = v => (v * 100).toFixed(1) + "%";
+const errBars = {
+  id: "errBars",
+  afterDatasetsDraw(chart, _a, opts) {
+    if (!opts.lo) return;
+    const { ctx, scales: { y } } = chart;
+    const meta = chart.getDatasetMeta(0);
+    ctx.save(); ctx.strokeStyle = "#111"; ctx.lineWidth = 1.2;
+    meta.data.forEach((bar, i) => {
+      const x = bar.x, top = y.getPixelForValue(opts.hi[i]), bot = y.getPixelForValue(opts.lo[i]);
+      ctx.beginPath(); ctx.moveTo(x, top); ctx.lineTo(x, bot);
+      ctx.moveTo(x - 5, top); ctx.lineTo(x + 5, top); ctx.moveTo(x - 5, bot); ctx.lineTo(x + 5, bot); ctx.stroke();
+    });
+    if (opts.ref != null) {
+      const yy = y.getPixelForValue(opts.ref);
+      ctx.setLineDash([5, 4]); ctx.strokeStyle = "#E45756";
+      ctx.beginPath(); ctx.moveTo(chart.chartArea.left, yy); ctx.lineTo(chart.chartArea.right, yy); ctx.stroke();
+    }
+    ctx.restore();
+  }
+};
+
 fetch("data.json").then(r => r.json()).then(d => {
   document.getElementById("meta").textContent =
-    `평가연도 ${d.years[0]}–${d.years[d.years.length-1]} · 관측치 ${d.n_obs} · 갱신 ${d.updated.slice(0,10)}`;
+    `평가연도 ${d.years[0]}–${d.years[d.years.length - 1]} · 기초단체×연도 ${d.n_obs}건 · 단체장 ${d.n_mayors}명 · 갱신 ${d.updated.slice(0, 10)}`;
+
+  const best = [...d.career].sort((a, b) => b.rate - a.rate)[0];
+  document.getElementById("kpis").innerHTML = [
+    ["전체 우수 선정률", pct(d.overall_rate)],
+    ["선정률 최고 경력", `${best.category} ${pct(best.rate)}`],
+    ["분석 단체장 수", `${d.n_mayors}명`],
+    ["평가 연도 수", `${d.years.length}개년`],
+  ].map(([k, v]) => `<div class="kpi"><span>${k}</span><b>${v}</b></div>`).join("");
 
   new Chart(document.getElementById("careerChart"), {
     type: "bar",
     data: {
-      labels: d.career.map(c => `${c.category} (n=${c.n})`),
-      datasets: [{ label: "평균 편차", data: d.career.map(c => c.mean_dev), backgroundColor: "#4C78A8" }]
+      labels: d.career.map(c => [c.category, `n=${c.n}`]),
+      datasets: [{ data: d.career.map(c => c.rate * 100), backgroundColor: "#4C78A8" }]
     },
     options: {
-      plugins: { legend: { display: false } },
-      scales: { y: { title: { display: true, text: "종합점수 편차" } } }
-    }
+      plugins: {
+        legend: { display: false },
+        tooltip: { callbacks: { label: ctx => {
+          const c = d.career[ctx.dataIndex];
+          return `선정률 ${pct(c.rate)} (${c.selected}/${c.n}, 최우수 ${c.top}) · 95%CI ${pct(c.ci_lo)}–${pct(c.ci_hi)}`;
+        } } },
+        errBars: { lo: d.career.map(c => c.ci_lo * 100), hi: d.career.map(c => c.ci_hi * 100), ref: d.overall_rate * 100 }
+      },
+      scales: { y: { beginAtZero: true, title: { display: true, text: "우수 이상 선정률 (%)" } } }
+    },
+    plugins: [errBars]
   });
 
-  const tbody = document.querySelector("#corrTable tbody");
-  d.correlations.forEach(c => {
-    const tr = document.createElement("tr");
-    [c.var, c.type, c.r.toFixed(3), c.p.toFixed(4), c.n].forEach(v => {
-      const td = document.createElement("td"); td.textContent = v; tr.appendChild(td);
+  if (d.admin_bins.length) {
+    new Chart(document.getElementById("adminChart"), {
+      type: "bar",
+      data: {
+        labels: d.admin_bins.map(b => [b.bin, `n=${b.n}`]),
+        datasets: [{ data: d.admin_bins.map(b => b.rate == null ? null : b.rate * 100), backgroundColor: "#F58518" }]
+      },
+      options: {
+        plugins: { legend: { display: false }, errBars: { ref: d.overall_rate * 100 } },
+        scales: { y: { beginAtZero: true, title: { display: true, text: "선정률 (%)" } } }
+      },
+      plugins: [errBars]
     });
-    tbody.appendChild(tr);
+  }
+
+  const draw = target => {
+    const tbody = document.querySelector("#corrTable tbody");
+    tbody.innerHTML = "";
+    d.correlations.filter(c => c.target === target).forEach(c => {
+      const tr = document.createElement("tr");
+      if (c.p < 0.05) tr.className = "sig";
+      [c.var, c.method, c.r.toFixed(3), c.p < 0.0001 ? "<0.0001" : c.p.toFixed(4), c.n].forEach(v => {
+        const td = document.createElement("td"); td.textContent = v; tr.appendChild(td);
+      });
+      tbody.appendChild(tr);
+    });
+  };
+  document.querySelectorAll("#tabs button").forEach(b => b.onclick = () => {
+    document.querySelectorAll("#tabs button").forEach(x => x.classList.remove("on"));
+    b.classList.add("on"); draw(b.dataset.t);
   });
+  draw("우수이상_편차");
 }).catch(() => {
-  document.getElementById("meta").textContent = "data.json을 불러오지 못했습니다. scripts/analyze.py를 먼저 실행하세요.";
+  document.getElementById("meta").textContent = "아직 분석 결과(data.json)가 없습니다. 데이터 정리 후 공개됩니다.";
 });
 </script>
 </body>
