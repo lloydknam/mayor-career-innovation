@@ -3,161 +3,398 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>단체장 경력과 지자체 혁신평가</title>
+<title>단체장 경력과 지자체 혁신평가 — 2018~2025 기초자치단체 패널</title>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <style>
-  :root { --ink:#1f2328; --muted:#6b7280; --line:#e5e7eb; --bg:#fafafa; --accent:#4C78A8; --warm:#F58518; --red:#E45756; }
-  body { font-family: -apple-system, "Pretendard", "Noto Sans KR", sans-serif; margin:0; padding:24px 16px 48px; color:var(--ink); background:var(--bg); }
-  main { max-width: 920px; margin: 0 auto; }
-  h1 { font-size: 1.45rem; margin: 0 0 6px; }
-  h2 { font-size: 1.05rem; margin: 0 0 10px; }
-  .sub { color: var(--muted); font-size: .9rem; margin-bottom: 20px; }
-  .card { background:#fff; border:1px solid var(--line); border-radius:10px; padding:16px; margin-bottom:16px; }
-  .kpis { display:grid; grid-template-columns: repeat(auto-fit, minmax(150px,1fr)); gap:12px; margin-bottom:16px; }
-  .kpi { background:#fff; border:1px solid var(--line); border-radius:10px; padding:12px 14px; }
-  .kpi b { display:block; font-size:1.35rem; }
-  .kpi span { color:var(--muted); font-size:.8rem; }
-  table { border-collapse: collapse; width: 100%; font-size: .88rem; }
-  th, td { border-bottom: 1px solid #eee; padding: 6px 8px; text-align: right; white-space: nowrap; }
+  .viz-root {
+    color-scheme: light;
+    --surface-0: #f6f6f4; --surface-1: #ffffff; --line: #e4e4e0; --grid: #ececea;
+    --text-primary: #191919; --text-secondary: #666666; --text-muted: #8a8a8a;
+    --s1: #257de0; --s2: #f47230; --s3: #00b894; --s4: #f2a600; --s5: #ee7fac;
+    --g-top: #1757ac; --g-good: #84b9f3; --g-none: #efefef; --g-vac: #ffffff;
+    --accent: #191919; --sig: #ec4647;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:where(:not([data-theme="light"])) .viz-root {
+      color-scheme: dark;
+      --surface-0: #111111; --surface-1: #191919; --line: #2e2e2e; --grid: #262626;
+      --text-primary: #efefef; --text-secondary: #9c9c9c; --text-muted: #777;
+      --s1: #338ced; --s2: #e76624; --s3: #00a888; --s4: #d28e05; --s5: #e24d8b;
+      --g-top: #6aabf1; --g-good: #1b64be; --g-none: #383838; --g-vac: #191919;
+      --accent: #efefef; --sig: #eb6263;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; }
+  .viz-root { background: var(--surface-0); color: var(--text-primary); min-height: 100vh;
+    font-family: -apple-system, "Pretendard", "Noto Sans KR", "Apple SD Gothic Neo", sans-serif; line-height: 1.55; }
+  main { max-width: 1080px; margin: 0 auto; padding: 28px 16px 56px; }
+  h1 { font-size: 1.55rem; margin: 0 0 6px; letter-spacing: -0.01em; }
+  h2 { font-size: 1.02rem; margin: 0 0 4px; }
+  .lede { color: var(--text-secondary); margin: 0 0 18px; font-size: .95rem; max-width: 760px; }
+  .sub { color: var(--text-muted); font-size: .82rem; margin: 0 0 12px; }
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin: 18px 0; }
+  .kpi { background: var(--surface-1); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
+  .kpi span { display: block; color: var(--text-secondary); font-size: .78rem; }
+  .kpi b { font-size: 1.45rem; font-variant-numeric: tabular-nums; }
+  .filters { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; gap: 14px; align-items: center;
+    background: var(--surface-0); padding: 10px 0; border-bottom: 1px solid var(--line); margin-bottom: 16px; }
+  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--surface-1); }
+  .seg button { border: 0; background: transparent; color: var(--text-secondary); padding: 6px 12px; cursor: pointer; font: inherit; font-size: .85rem; }
+  .seg button.on { background: var(--accent); color: var(--surface-1); }
+  .filters label { font-size: .8rem; color: var(--text-secondary); }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  @media (max-width: 820px) { .grid2 { grid-template-columns: 1fr; } }
+  .card { background: var(--surface-1); border: 1px solid var(--line); border-radius: 12px; padding: 16px; margin-bottom: 14px; }
+  .chartbox { position: relative; height: 300px; }
+  .chartbox.tall { height: 360px; }
+  .note { font-size: .78rem; color: var(--text-muted); margin: 8px 0 0; }
+  .legend { display: flex; flex-wrap: wrap; gap: 12px; font-size: .8rem; color: var(--text-secondary); margin: 6px 0 8px; }
+  .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
+  table { border-collapse: collapse; width: 100%; font-size: .84rem; font-variant-numeric: tabular-nums; }
+  th, td { padding: 6px 8px; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; }
+  th { color: var(--text-secondary); font-weight: 600; }
   th:first-child, td:first-child { text-align: left; }
-  .sig { color: var(--red); font-weight: 600; }
-  .note { font-size: .8rem; color: var(--muted); line-height: 1.6; }
-  .tabs button { border:1px solid var(--line); background:#fff; border-radius:6px; padding:4px 10px; margin-right:4px; cursor:pointer; font-size:.85rem; }
-  .tabs button.on { background: var(--ink); color:#fff; border-color: var(--ink); }
-  footer { margin-top: 28px; font-size: .8rem; color: var(--muted); text-align:center; }
+  td.sig { color: var(--sig); font-weight: 600; }
+  .explorer-top { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin: 8px 0 10px; }
+  input[type=search], select { font: inherit; font-size: .85rem; padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px;
+    background: var(--surface-1); color: var(--text-primary); }
+  .tl { max-height: 520px; overflow: auto; border: 1px solid var(--line); border-radius: 8px; }
+  .tl table th { position: sticky; top: 0; background: var(--surface-1); z-index: 1; }
+  .cell { display: inline-block; width: 28px; height: 18px; border-radius: 4px; vertical-align: middle; border: 1px solid var(--line); cursor: default; }
+  .cell.top { background: var(--g-top); border-color: var(--g-top); }
+  .cell.good { background: var(--g-good); border-color: var(--g-good); }
+  .cell.none { background: var(--g-none); }
+  .cell.vac { background: repeating-linear-gradient(45deg, var(--g-vac), var(--g-vac) 3px, var(--line) 3px, var(--line) 5px); }
+  .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; }
+  #tip { position: fixed; pointer-events: none; z-index: 20; background: var(--surface-1); color: var(--text-primary);
+    border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; font-size: .8rem; box-shadow: 0 4px 14px rgba(0,0,0,.12); display: none; max-width: 320px; }
+  details { margin-top: 6px; } summary { cursor: pointer; color: var(--text-secondary); font-size: .85rem; }
+  .method p, .method li { font-size: .86rem; color: var(--text-secondary); }
+  footer { margin-top: 30px; text-align: center; font-size: .8rem; color: var(--text-muted); }
   footer a { color: inherit; }
-  .lab { font-family: "D-DIN", "DIN Alternate", "Bahnschrift", sans-serif; font-weight:700; letter-spacing:.14em; font-size:.95rem; color:var(--ink); }
-  .lab sup { color: var(--red); }
+  .lab { font-family: "D-DIN", "DIN Alternate", "DIN Condensed", "Bahnschrift", sans-serif; font-weight: 700;
+    letter-spacing: .16em; font-size: 1rem; color: var(--text-primary); position: relative; display: inline-block; }
+  .lab sup { color: #ec4647; font-size: .9em; position: absolute; top: -.35em; right: -.75em; }
+  a.dl { color: var(--s1); text-decoration: none; margin-right: 12px; font-size: .85rem; }
 </style>
 </head>
 <body>
+<div class="viz-root">
 <main>
-<h1>단체장 경력과 지자체 혁신평가</h1>
-<div class="sub" id="meta">데이터 로딩 중…</div>
+  <h1>단체장 경력과 지자체 혁신평가</h1>
+  <p class="lede">2018~2025년 행정안전부 지방자치단체 혁신평가에서 기초자치단체 226곳이 우수기관(최우수 포함)으로 뽑혔는지와,
+    그해 단체장의 경력 배경을 묶은 패널입니다. 혁신평가는 점수를 공개하지 않고 평가군(시·군·구)별 상위 약 25%만 발표하므로,
+    결과는 <b>우수기관 선정률</b>로 봅니다.</p>
+  <p class="sub" id="meta">데이터 불러오는 중…</p>
 
-<div class="kpis" id="kpis"></div>
+  <div class="kpis" id="kpis"></div>
 
-<div class="card">
-  <h2>경력 분류별 우수기관 선정률</h2>
-  <canvas id="careerChart" height="130"></canvas>
-  <p class="note">우수 이상(최우수 포함)으로 선정된 비율. 오차막대는 Wilson 95% 신뢰구간, 점선은 전체 평균.</p>
-</div>
-
-<div class="card">
-  <h2>행정경력 구간별 선정률</h2>
-  <canvas id="adminChart" height="110"></canvas>
-</div>
-
-<div class="card">
-  <h2>상관분석</h2>
-  <div class="tabs" id="tabs">
-    <button data-t="우수이상_편차" class="on">우수 이상 선정</button>
-    <button data-t="등급점수_편차">등급점수(0·1·2)</button>
+  <div class="filters" role="group" aria-label="필터">
+    <div><label>평가군</label><br>
+      <div class="seg" id="f-group"><button data-v="all" class="on">전체</button><button data-v="시">시</button><button data-v="군">군</button><button data-v="구">구</button></div></div>
+    <div><label>기간</label><br>
+      <div class="seg" id="f-period"><button data-v="all" class="on">2018–2025</button><button data-v="notrans">전환연도 제외</button><button data-v="7">민선7기(2018–21)</button><button data-v="8">민선8기(2022–25)</button></div></div>
   </div>
-  <table id="corrTable" style="margin-top:10px">
-    <thead><tr><th>변수</th><th>방법</th><th>r</th><th>p</th><th>n</th></tr></thead>
-    <tbody></tbody>
-  </table>
-  <p class="note">혁신평가는 평가군(시·군·구)별 상대평가라 연도×평가군 평균을 뺀 편차로 계산했다. 빨간 글씨는 p&lt;0.05. 상관은 인과가 아니며, 재정여건·인구규모 등 지역 특성이 경력과 함께 움직일 수 있다.</p>
-</div>
 
-<footer>
-  <div class="lab">LLOYD'S BALCONY LAB<sup>*</sup></div>
-  <div>*아직 실험 중 · with claude · <a href="https://github.com/lloydknam">GitHub(@lloydknam)</a></div>
-  <div style="margin-top:6px">자료: 행정안전부 지방자치단체 혁신평가 결과, 중앙선거관리위원회 후보자 정보</div>
-</footer>
+  <div class="card">
+    <h2>경력 분류별 우수기관 선정률</h2>
+    <p class="sub">막대: 선정률, 세로선: Wilson 95% 신뢰구간, 점선: 같은 필터의 전체 선정률. 막대에 마우스를 올리면 건수가 보입니다.</p>
+    <div class="chartbox"><canvas id="c-career" aria-label="경력별 선정률"></canvas></div>
+    <details><summary>표로 보기</summary><table id="t-career"></table></details>
+  </div>
+
+  <div class="grid2">
+    <div class="card">
+      <h2>연도별 선정률 추이</h2>
+      <p class="sub">경력 분류별 선정률. 표본이 적은 분류(전문직·기타)는 해마다 크게 흔들립니다.</p>
+      <div class="legend" id="lg-year"></div>
+      <div class="chartbox"><canvas id="c-year"></canvas></div>
+    </div>
+    <div class="card">
+      <h2>단체장 경력 구성 변화</h2>
+      <p class="sub">해당 연도 11월 30일 재임 단체장의 경력 분류 비중(공석 제외).</p>
+      <div class="legend" id="lg-mix"></div>
+      <div class="chartbox"><canvas id="c-mix"></canvas></div>
+    </div>
+  </div>
+
+  <div class="grid2">
+    <div class="card">
+      <h2>경력 이력별 비교</h2>
+      <p class="sub">각 이력이 있는 단체장 vs 없는 단체장의 선정률. 이력은 분류와 달리 겹칠 수 있습니다.</p>
+      <div class="legend"><span><i style="background:var(--s1)"></i>이력 있음</span><span><i style="background:var(--text-muted)"></i>이력 없음</span></div>
+      <div class="chartbox"><canvas id="c-flags"></canvas></div>
+    </div>
+    <div class="card">
+      <h2>정당 계열별 선정률</h2>
+      <p class="sub">당선 당시 소속 정당 기준. 지역 구성이 함께 반영된 단순 비교입니다.</p>
+      <div class="chartbox"><canvas id="c-party"></canvas></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>회귀분석: 정치인 출신 대비 선정 확률 차이</h2>
+    <p class="sub">선형확률모형. 모든 모형에 연도×평가군 고정효과(상대평가 구조 반영), 지자체 군집 표준오차. 점: 추정치(%p), 가로선: 95% 신뢰구간.
+      M3는 지자체 고정효과를 더해 <b>같은 지자체에서 단체장이 바뀐 변화</b>만으로 추정합니다. 필터와 무관하게 전체 표본 기준입니다.</p>
+    <div class="explorer-top">
+      <div class="seg" id="f-model"><button data-v="M1 경력" class="on">M1 경력만</button><button data-v="M2 +재선·정당">M2 +재선·정당</button><button data-v="M3 +지자체FE">M3 +지자체 FE</button></div>
+      <div class="seg" id="f-sample"><button data-v="전체" class="on">전체 연도</button><button data-v="전환연도 제외">전환연도 제외</button></div>
+    </div>
+    <div class="chartbox tall"><canvas id="c-forest"></canvas></div>
+    <details open><summary>계수표</summary><table id="t-reg"></table></details>
+  </div>
+
+  <div class="card">
+    <h2>지자체 탐색: 8년 타임라인</h2>
+    <p class="sub">칸 색: <span class="cell top"></span> 최우수 <span class="cell good"></span> 우수(2018·19년 장려 포함) <span class="cell none"></span> 미선정 <span class="cell vac"></span> 공석(권한대행).
+      칸에 마우스를 올리면 그해 단체장과 경력이 보입니다.</p>
+    <div class="explorer-top">
+      <input type="search" id="q" placeholder="지자체·단체장 이름 검색" aria-label="검색">
+      <select id="sort"><option value="name">이름순</option><option value="cnt">선정 횟수순</option><option value="sido">시도순</option></select>
+      <span class="sub" id="tl-count"></span>
+    </div>
+    <div class="tl"><table id="t-tl"></table></div>
+  </div>
+
+  <div class="card method">
+    <h2>자료와 방법</h2>
+    <ul>
+      <li><b>혁신평가</b>: 행정안전부 「지방자치단체 혁신평가」 결과 보도자료 첨부 원문(2018~2025 평가연도)의 평가군별 최우수·우수기관 명단. 2018·2019년은 최우수·우수·장려 3단계였고 장려까지 '우수 지자체'로 선정됐으므로 우수로 묶었습니다(원등급은 데이터에 보존). 2020·2021년은 평가군별 1위를 최우수로 코딩했습니다.</li>
+      <li><b>단체장</b>: 중앙선거관리위원회 선거통계시스템 당선인명부(2002~2025 동시지방선거·재보궐, 1,493건)의 직업·경력. 평가연도 t의 단체장은 실적기간 끝인 t년 11월 30일 재임자입니다.</li>
+      <li><b>경력 분류</b>: 그 단체장이 해당 임기까지 낸 모든 당선 기록의 경력 원문에 코드북 규칙을 적용했습니다. 우선순위는 국회의원 → 행정관료(중앙·광역 고위직, 부단체장) → 지방직공무원 → 정치인(지방의원·보좌진·청와대·정당) → 전문직 → 기타입니다. 선관위 경력은 2줄뿐이라 자동 분류는 1차안이며, 수정은 <code>data/career_overrides.csv</code>에 기록합니다.</li>
+      <li><b>제외</b>: 단체장 공석(권한대행) 기간에 걸린 지자체-연도 20건. 재보궐 직전 공석은 공석일을 확인하지 못해 '추정'으로 제외했습니다.</li>
+      <li><b>한계</b>: 상관관계이지 인과가 아닙니다. 경력은 지역 특성·정당과 함께 움직이고, 평가 지표 체계가 해마다 바뀌며, 2018·2022년은 실적기간이 두 단체장에 걸칩니다.</li>
+    </ul>
+    <p><a class="dl" href="https://github.com/lloydknam/mayor-career-innovation/blob/main/data/mayors.csv">단체장 데이터</a>
+       <a class="dl" href="https://github.com/lloydknam/mayor-career-innovation/blob/main/data/innovation_grades.csv">혁신평가 명단</a>
+       <a class="dl" href="https://github.com/lloydknam/mayor-career-innovation/blob/main/outputs/panel.csv">분석 패널</a>
+       <a class="dl" href="https://github.com/lloydknam/mayor-career-innovation/blob/main/codebook/career_codebook.md">코드북</a>
+       <a class="dl" href="https://github.com/lloydknam/mayor-career-innovation">GitHub 저장소</a></p>
+  </div>
+
+  <footer>
+    <div class="lab">LLOYD'S BALCONY LAB<sup>*</sup></div>
+    <div>*아직 실험 중 · with claude · <a href="https://github.com/lloydknam">GitHub(@lloydknam)</a></div>
+  </footer>
 </main>
+<div id="tip" role="tooltip"></div>
+</div>
 
 <script>
-const pct = v => (v * 100).toFixed(1) + "%";
-const errBars = {
-  id: "errBars",
-  afterDatasetsDraw(chart, _a, opts) {
-    if (!opts.lo) return;
-    const { ctx, scales: { y } } = chart;
-    const meta = chart.getDatasetMeta(0);
-    ctx.save(); ctx.strokeStyle = "#111"; ctx.lineWidth = 1.2;
-    meta.data.forEach((bar, i) => {
-      const x = bar.x, top = y.getPixelForValue(opts.hi[i]), bot = y.getPixelForValue(opts.lo[i]);
-      ctx.beginPath(); ctx.moveTo(x, top); ctx.lineTo(x, bot);
-      ctx.moveTo(x - 5, top); ctx.lineTo(x + 5, top); ctx.moveTo(x - 5, bot); ctx.lineTo(x + 5, bot); ctx.stroke();
+const css = n => getComputedStyle(document.querySelector('.viz-root')).getPropertyValue(n).trim();
+const CAREERS = ['행정관료','지방직공무원','정치인','전문직','기타'];
+const SERIES = () => ['--s1','--s2','--s3','--s4','--s5'].map(css);
+const pct = (v, d = 1) => (v * 100).toFixed(d) + '%';
+const wilson = (k, n) => { if (!n) return [NaN, NaN]; const z = 1.96, p = k / n, d = 1 + z*z/n, c = (p + z*z/(2*n)) / d, h = z*Math.sqrt(p*(1-p)/n + z*z/(4*n*n)) / d; return [c - h, c + h]; };
+const state = { group: 'all', period: 'all', model: 'M1 경력', sample: '전체' };
+let D, ROWS, charts = {};
+
+Chart.defaults.font.family = getComputedStyle(document.body).fontFamily;
+Chart.defaults.font.size = 12;
+Chart.defaults.animation = { duration: 250 };
+
+// 오차막대 + 기준선 플러그인 (막대 차트)
+const whisker = {
+  id: 'whisker',
+  afterDatasetsDraw(chart, _a, o) {
+    if (!o || !o.lo) return;
+    const { ctx, scales: { x, y } } = chart, meta = chart.getDatasetMeta(0);
+    ctx.save(); ctx.strokeStyle = css('--text-primary'); ctx.lineWidth = 1.5;
+    meta.data.forEach((b, i) => {
+      if (isNaN(o.lo[i])) return;
+      const t = y.getPixelForValue(o.hi[i] * 100), bo = y.getPixelForValue(o.lo[i] * 100);
+      ctx.beginPath(); ctx.moveTo(b.x, t); ctx.lineTo(b.x, bo); ctx.moveTo(b.x - 5, t); ctx.lineTo(b.x + 5, t); ctx.moveTo(b.x - 5, bo); ctx.lineTo(b.x + 5, bo); ctx.stroke();
     });
-    if (opts.ref != null) {
-      const yy = y.getPixelForValue(opts.ref);
-      ctx.setLineDash([5, 4]); ctx.strokeStyle = "#E45756";
+    if (o.ref != null) {
+      const yy = y.getPixelForValue(o.ref * 100);
+      ctx.setLineDash([5, 4]); ctx.strokeStyle = css('--text-secondary');
       ctx.beginPath(); ctx.moveTo(chart.chartArea.left, yy); ctx.lineTo(chart.chartArea.right, yy); ctx.stroke();
+      ctx.setLineDash([]); ctx.fillStyle = css('--text-secondary'); ctx.font = '11px sans-serif';
+      ctx.fillText('전체 ' + pct(o.ref), chart.chartArea.right - 70, yy - 5);
     }
     ctx.restore();
   }
 };
 
-fetch("data.json").then(r => r.json()).then(d => {
-  document.getElementById("meta").textContent =
-    `평가연도 ${d.years[0]}–${d.years[d.years.length - 1]} · 기초단체×연도 ${d.n_obs}건 · 단체장 ${d.n_mayors}명 · 갱신 ${d.updated.slice(0, 10)}`;
-
-  const best = [...d.career].sort((a, b) => b.rate - a.rate)[0];
-  document.getElementById("kpis").innerHTML = [
-    ["전체 우수 선정률", pct(d.overall_rate)],
-    ["선정률 최고 경력", `${best.category} ${pct(best.rate)}`],
-    ["분석 단체장 수", `${d.n_mayors}명`],
-    ["평가 연도 수", `${d.years.length}개년`],
-  ].map(([k, v]) => `<div class="kpi"><span>${k}</span><b>${v}</b></div>`).join("");
-
-  new Chart(document.getElementById("careerChart"), {
-    type: "bar",
-    data: {
-      labels: d.career.map(c => [c.category, `n=${c.n}`]),
-      datasets: [{ data: d.career.map(c => c.rate * 100), backgroundColor: "#4C78A8" }]
-    },
-    options: {
-      plugins: {
-        legend: { display: false },
-        tooltip: { callbacks: { label: ctx => {
-          const c = d.career[ctx.dataIndex];
-          return `선정률 ${pct(c.rate)} (${c.selected}/${c.n}, 최우수 ${c.top}) · 95%CI ${pct(c.ci_lo)}–${pct(c.ci_hi)}`;
-        } } },
-        errBars: { lo: d.career.map(c => c.ci_lo * 100), hi: d.career.map(c => c.ci_hi * 100), ref: d.overall_rate * 100 }
-      },
-      scales: { y: { beginAtZero: true, title: { display: true, text: "우수 이상 선정률 (%)" } } }
-    },
-    plugins: [errBars]
-  });
-
-  if (d.admin_bins.length) {
-    new Chart(document.getElementById("adminChart"), {
-      type: "bar",
-      data: {
-        labels: d.admin_bins.map(b => [b.bin, `n=${b.n}`]),
-        datasets: [{ data: d.admin_bins.map(b => b.rate == null ? null : b.rate * 100), backgroundColor: "#F58518" }]
-      },
-      options: {
-        plugins: { legend: { display: false }, errBars: { ref: d.overall_rate * 100 } },
-        scales: { y: { beginAtZero: true, title: { display: true, text: "선정률 (%)" } } }
-      },
-      plugins: [errBars]
+// 회귀 신뢰구간 플러그인 (가로 점 그림)
+const ciBars = {
+  id: 'ciBars',
+  beforeDatasetsDraw(chart, _a, o) {
+    if (!o || !o.rows) return;
+    const { ctx, scales: { x, y } } = chart;
+    ctx.save();
+    const zx = x.getPixelForValue(0);
+    ctx.strokeStyle = css('--text-muted'); ctx.setLineDash([4, 4]);
+    ctx.beginPath(); ctx.moveTo(zx, chart.chartArea.top); ctx.lineTo(zx, chart.chartArea.bottom); ctx.stroke(); ctx.setLineDash([]);
+    o.rows.forEach((r, i) => {
+      const yy = y.getPixelForValue(i);
+      ctx.strokeStyle = r.p < 0.05 ? css('--sig') : css('--text-secondary'); ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(x.getPixelForValue(r.lo * 100), yy); ctx.lineTo(x.getPixelForValue(r.hi * 100), yy); ctx.stroke();
     });
+    ctx.restore();
   }
+};
 
-  const draw = target => {
-    const tbody = document.querySelector("#corrTable tbody");
-    tbody.innerHTML = "";
-    d.correlations.filter(c => c.target === target).forEach(c => {
-      const tr = document.createElement("tr");
-      if (c.p < 0.05) tr.className = "sig";
-      [c.var, c.method, c.r.toFixed(3), c.p < 0.0001 ? "<0.0001" : c.p.toFixed(4), c.n].forEach(v => {
-        const td = document.createElement("td"); td.textContent = v; tr.appendChild(td);
-      });
-      tbody.appendChild(tr);
-    });
-  };
-  document.querySelectorAll("#tabs button").forEach(b => b.onclick = () => {
-    document.querySelectorAll("#tabs button").forEach(x => x.classList.remove("on"));
-    b.classList.add("on"); draw(b.dataset.t);
-  });
-  draw("우수이상_편차");
-}).catch(() => {
-  document.getElementById("meta").textContent = "아직 분석 결과(data.json)가 없습니다. 데이터 정리 후 공개됩니다.";
+const baseOpts = (yTitle) => ({
+  responsive: true, maintainAspectRatio: false,
+  plugins: { legend: { display: false }, tooltip: { backgroundColor: css('--surface-1'), titleColor: css('--text-primary'), bodyColor: css('--text-primary'), borderColor: css('--line'), borderWidth: 1, padding: 10 } },
+  scales: {
+    x: { grid: { display: false }, ticks: { color: css('--text-secondary') }, border: { color: css('--line') } },
+    y: { beginAtZero: true, grid: { color: css('--grid') }, ticks: { color: css('--text-secondary'), callback: v => v + '%' }, border: { display: false },
+         title: { display: !!yTitle, text: yTitle, color: css('--text-secondary') } }
+  }
 });
+
+function filtered() {
+  return ROWS.filter(r => r.ok && (state.group === 'all' || r.g === state.group) &&
+    (state.period === 'all' || (state.period === 'notrans' && r.y !== 2018 && r.y !== 2022) ||
+     (state.period === '7' && r.y <= 2021) || (state.period === '8' && r.y >= 2022)));
+}
+const agg = (rs, key) => { const m = {}; rs.forEach(r => { const k = key(r); (m[k] = m[k] || { k: 0, n: 0 }); m[k].n++; m[k].k += r.sel; }); return m; };
+
+function drawKpis(rs) {
+  const units = new Set(rs.map(r => r.sd + r.sg)).size, mayors = new Set(rs.map(r => r.sg + r.nm)).size;
+  const rate = rs.reduce((a, r) => a + r.sel, 0) / rs.length;
+  document.getElementById('kpis').innerHTML = [
+    ['지자체-연도 관측치', rs.length.toLocaleString()], ['기초자치단체', units + '곳'], ['단체장', mayors + '명'],
+    ['우수기관 선정률', pct(rate)], ['최우수', rs.filter(r => r.gr === '최우수').length + '건']
+  ].map(([k, v]) => `<div class="kpi"><span>${k}</span><b>${v}</b></div>`).join('');
+}
+
+function drawCareer(rs) {
+  const m = agg(rs, r => r.c), overall = rs.reduce((a, r) => a + r.sel, 0) / rs.length;
+  const vals = CAREERS.map(c => m[c] || { k: 0, n: 0 });
+  const rates = vals.map(v => v.n ? v.k / v.n : NaN), ci = vals.map(v => wilson(v.k, v.n));
+  const data = { labels: CAREERS.map((c, i) => [c, 'n=' + vals[i].n]), datasets: [{ data: rates.map(v => v * 100), backgroundColor: SERIES(), borderRadius: 4, borderSkipped: 'bottom', maxBarThickness: 64 }] };
+  const opts = baseOpts('우수 이상 선정률');
+  opts.plugins.whisker = { lo: ci.map(c => c[0]), hi: ci.map(c => c[1]), ref: overall };
+  opts.plugins.tooltip.callbacks = { title: i => CAREERS[i[0].dataIndex], label: i => { const v = vals[i.dataIndex], c = ci[i.dataIndex]; return [`선정률 ${pct(rates[i.dataIndex])} (${v.k}/${v.n})`, `95% CI ${pct(c[0])}–${pct(c[1])}`]; } };
+  if (charts.career) { charts.career.data = data; charts.career.options = opts; charts.career.update(); }
+  else charts.career = new Chart(document.getElementById('c-career'), { type: 'bar', data, options: opts, plugins: [whisker] });
+  document.getElementById('t-career').innerHTML = '<tr><th>경력 분류</th><th>관측치</th><th>선정</th><th>선정률</th><th>95% CI</th></tr>' +
+    CAREERS.map((c, i) => `<tr><td><span class="dot" style="background:${SERIES()[i]}"></span>${c}</td><td>${vals[i].n}</td><td>${vals[i].k}</td><td>${isNaN(rates[i]) ? '–' : pct(rates[i])}</td><td>${isNaN(ci[i][0]) ? '–' : pct(ci[i][0]) + '–' + pct(ci[i][1])}</td></tr>`).join('');
+}
+
+function legend(id) { document.getElementById(id).innerHTML = CAREERS.map((c, i) => `<span><i style="background:${SERIES()[i]}"></i>${c}</span>`).join(''); }
+
+function drawYear(rs) {
+  const years = [...new Set(rs.map(r => r.y))].sort();
+  const m = agg(rs, r => r.y + '|' + r.c);
+  const datasets = CAREERS.map((c, i) => ({ label: c, data: years.map(y => { const v = m[y + '|' + c]; return v && v.n ? v.k / v.n * 100 : null; }),
+    borderColor: SERIES()[i], backgroundColor: SERIES()[i], borderWidth: 2, pointRadius: 4, pointHoverRadius: 6, spanGaps: true, tension: 0 }));
+  const opts = baseOpts('선정률');
+  opts.interaction = { mode: 'index', intersect: false };
+  opts.plugins.tooltip.callbacks = { label: i => { const v = m[years[i.dataIndex] + '|' + CAREERS[i.datasetIndex]]; return ` ${CAREERS[i.datasetIndex]}: ${i.raw == null ? '–' : i.raw.toFixed(1) + '%'} (${v ? v.k + '/' + v.n : 0})`; } };
+  const data = { labels: years, datasets };
+  if (charts.year) { charts.year.data = data; charts.year.options = opts; charts.year.update(); }
+  else charts.year = new Chart(document.getElementById('c-year'), { type: 'line', data, options: opts });
+}
+
+function drawMix(rs) {
+  const years = [...new Set(rs.map(r => r.y))].sort();
+  const tot = agg(rs, r => r.y), m = agg(rs, r => r.y + '|' + r.c);
+  const datasets = CAREERS.map((c, i) => ({ label: c, data: years.map(y => (m[y + '|' + c] ? m[y + '|' + c].n : 0) / tot[y].n * 100),
+    backgroundColor: SERIES()[i], borderColor: css('--surface-1'), borderWidth: { top: 2, bottom: 0, left: 0, right: 0 }, maxBarThickness: 46 }));
+  const opts = baseOpts('비중');
+  opts.scales.x.stacked = true; opts.scales.y.stacked = true; opts.scales.y.max = 100;
+  opts.plugins.tooltip.callbacks = { label: i => ` ${CAREERS[i.datasetIndex]}: ${i.raw.toFixed(1)}% (${(m[years[i.dataIndex] + '|' + CAREERS[i.datasetIndex]] || { n: 0 }).n}곳)` };
+  const data = { labels: years, datasets };
+  if (charts.mix) { charts.mix.data = data; charts.mix.options = opts; charts.mix.update(); }
+  else charts.mix = new Chart(document.getElementById('c-mix'), { type: 'bar', data, options: opts });
+}
+
+function drawFlags(rs) {
+  const F = [['na', '국회(의원·보좌진)'], ['lc', '지방의회'], ['cs', '공무원'], ['bh', '청와대·인수위'], ['re', '재선(현직)']];
+  const yes = F.map(([f]) => { const s = rs.filter(r => r[f] === 1); return { k: s.reduce((a, r) => a + r.sel, 0), n: s.length }; });
+  const no = F.map(([f]) => { const s = rs.filter(r => r[f] === 0); return { k: s.reduce((a, r) => a + r.sel, 0), n: s.length }; });
+  const data = { labels: F.map(f => f[1]), datasets: [
+    { label: '이력 있음', data: yes.map(v => v.n ? v.k / v.n * 100 : null), backgroundColor: css('--s1'), borderRadius: 4, maxBarThickness: 28 },
+    { label: '이력 없음', data: no.map(v => v.n ? v.k / v.n * 100 : null), backgroundColor: css('--text-muted'), borderRadius: 4, maxBarThickness: 28 }] };
+  const opts = baseOpts('선정률');
+  opts.indexAxis = 'y';
+  opts.scales = { x: { beginAtZero: true, grid: { color: css('--grid') }, ticks: { color: css('--text-secondary'), callback: v => v + '%' } }, y: { grid: { display: false }, ticks: { color: css('--text-secondary') } } };
+  opts.plugins.tooltip.callbacks = { label: i => { const v = (i.datasetIndex ? no : yes)[i.dataIndex]; return ` ${i.dataset.label}: ${i.raw == null ? '–' : i.raw.toFixed(1) + '%'} (${v.k}/${v.n})`; } };
+  if (charts.flags) { charts.flags.data = data; charts.flags.options = opts; charts.flags.update(); }
+  else charts.flags = new Chart(document.getElementById('c-flags'), { type: 'bar', data, options: opts });
+}
+
+function drawParty(rs) {
+  const P = ['민주계', '보수계', '무소속', '기타정당'], m = agg(rs, r => r.pb);
+  const vals = P.map(p => m[p] || { k: 0, n: 0 }), ci = vals.map(v => wilson(v.k, v.n));
+  const data = { labels: P.map((p, i) => [p, 'n=' + vals[i].n]), datasets: [{ data: vals.map(v => v.n ? v.k / v.n * 100 : null), backgroundColor: css('--s1'), borderRadius: 4, maxBarThickness: 56 }] };
+  const opts = baseOpts('선정률');
+  opts.plugins.whisker = { lo: ci.map(c => c[0]), hi: ci.map(c => c[1]), ref: rs.reduce((a, r) => a + r.sel, 0) / rs.length };
+  opts.plugins.tooltip.callbacks = { title: i => P[i[0].dataIndex], label: i => { const v = vals[i.dataIndex]; return `선정률 ${i.raw == null ? '–' : i.raw.toFixed(1) + '%'} (${v.k}/${v.n})`; } };
+  if (charts.party) { charts.party.data = data; charts.party.options = opts; charts.party.update(); }
+  else charts.party = new Chart(document.getElementById('c-party'), { type: 'bar', data, options: opts, plugins: [whisker] });
+}
+
+function drawForest() {
+  const rows = D.regressions.filter(r => r['표본'] === state.sample && r['모형'] === state.model)
+    .map(r => ({ v: r['변수'], b: r['계수'], lo: r['CI하한'], hi: r['CI상한'], p: r['p'], n: r['n'] }));
+  const labels = rows.map(r => r.v.replace('경력:', '경력 · ').replace('정당:', '정당 · '));
+  const data = { labels, datasets: [{ data: rows.map((r, i) => ({ x: r.b * 100, y: i })), backgroundColor: rows.map(r => r.p < 0.05 ? css('--sig') : css('--text-primary')), pointRadius: 6, pointHoverRadius: 8 }] };
+  const lim = Math.max(10, ...rows.map(r => Math.max(Math.abs(r.lo), Math.abs(r.hi)) * 100)) * 1.05;
+  const opts = { responsive: true, maintainAspectRatio: false, layout: { padding: { left: 8, right: 12 } },
+    plugins: { legend: { display: false }, ciBars: { rows }, tooltip: { backgroundColor: css('--surface-1'), titleColor: css('--text-primary'), bodyColor: css('--text-primary'), borderColor: css('--line'), borderWidth: 1,
+      callbacks: { title: i => labels[i[0].dataIndex], label: i => { const r = rows[i.dataIndex]; return [`${(r.b * 100).toFixed(1)}%p  (95% CI ${(r.lo * 100).toFixed(1)} ~ ${(r.hi * 100).toFixed(1)})`, `p = ${r.p < 0.001 ? '<0.001' : r.p.toFixed(3)}, n = ${r.n}`]; } } } },
+    scales: { x: { min: -lim, max: lim, grid: { color: css('--grid') }, ticks: { color: css('--text-secondary'), callback: v => v + '%p' }, title: { display: true, text: '선정 확률 차이 (기준: 정치인 출신 / 민주계)', color: css('--text-secondary') } },
+              y: { type: 'linear', min: -0.6, max: rows.length - 0.4, reverse: true, grid: { display: false }, ticks: { stepSize: 1, color: css('--text-primary'), callback: v => labels[v] || '' } } } };
+  if (charts.forest) charts.forest.destroy();
+  charts.forest = new Chart(document.getElementById('c-forest'), { type: 'scatter', data, options: opts, plugins: [ciBars] });
+  document.getElementById('t-reg').innerHTML = '<tr><th>변수</th><th>계수(%p)</th><th>95% CI</th><th>p</th><th>n</th></tr>' +
+    rows.map((r, i) => `<tr><td>${labels[i]}</td><td class="${r.p < 0.05 ? 'sig' : ''}">${(r.b * 100).toFixed(1)}</td><td>${(r.lo * 100).toFixed(1)} ~ ${(r.hi * 100).toFixed(1)}</td><td>${r.p < 0.001 ? '<0.001' : r.p.toFixed(3)}</td><td>${r.n}</td></tr>`).join('');
+}
+
+function drawTimeline() {
+  const q = document.getElementById('q').value.trim(), sort = document.getElementById('sort').value;
+  const byUnit = {};
+  ROWS.forEach(r => { const k = r.sd + ' ' + r.sg; (byUnit[k] = byUnit[k] || { sd: r.sd, sg: r.sg, g: r.g, ys: {} }).ys[r.y] = r; });
+  let units = Object.values(byUnit).filter(u => state.group === 'all' || u.g === state.group);
+  if (q) units = units.filter(u => (u.sd + u.sg).includes(q) || Object.values(u.ys).some(r => (r.nm || '').includes(q)));
+  units.forEach(u => u.cnt = Object.values(u.ys).filter(r => r.sel).length);
+  units.sort(sort === 'cnt' ? (a, b) => b.cnt - a.cnt || a.sg.localeCompare(b.sg) : sort === 'sido' ? (a, b) => a.sd.localeCompare(b.sd) || a.sg.localeCompare(b.sg) : (a, b) => a.sg.localeCompare(b.sg) || a.sd.localeCompare(b.sd));
+  document.getElementById('tl-count').textContent = units.length + '곳';
+  const years = D.years;
+  document.getElementById('t-tl').innerHTML = '<tr><th>지자체</th>' + years.map(y => `<th>${String(y).slice(2)}</th>`).join('') + '<th>선정</th></tr>' +
+    units.map(u => `<tr><td>${u.sd} ${u.sg}</td>` + years.map(y => { const r = u.ys[y]; if (!r) return '<td></td>';
+      const cls = r.vac ? 'vac' : r.gr === '최우수' ? 'top' : r.sel ? 'good' : 'none';
+      return `<td><span class="cell ${cls}" data-k="${u.sd}|${u.sg}|${y}"></span></td>`; }).join('') + `<td>${u.cnt}</td></tr>`).join('');
+  window.__units = byUnit;
+}
+
+function tooltipFor(el) {
+  const [sd, sg, y] = el.dataset.k.split('|'); const r = window.__units[sd + ' ' + sg].ys[y];
+  return `<b>${y} ${sd} ${sg}</b><br>${r.vac ? '공석(권한대행, ' + r.vac + ')' : `${r.nm} · ${r.party || '정당 미상'}<br>경력: <b>${r.c}</b>${r.ev ? ' (' + r.ev + ')' : ''}${r.re ? ' · 재선' : ''}`}<br>혁신평가: <b>${r.gr}</b>${r.og && r.og !== r.gr && r.og !== '미선정' ? ' (원등급 ' + r.og + ')' : ''}`;
+}
+
+function render() { const rs = filtered(); drawKpis(rs); drawCareer(rs); drawYear(rs); drawMix(rs); drawFlags(rs); drawParty(rs); drawTimeline(); }
+
+function bindSeg(id, key, fn) {
+  document.querySelectorAll('#' + id + ' button').forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll('#' + id + ' button').forEach(x => x.classList.remove('on')); b.classList.add('on'); state[key] = b.dataset.v; fn(); }));
+}
+
+fetch('data.json').then(r => r.json()).then(d => {
+  D = d;
+  const ix = Object.fromEntries(d.columns.map((c, i) => [c, i]));
+  ROWS = d.rows.map(a => ({ y: +a[ix['평가연도']], sd: a[ix['시도']], sg: a[ix['시군구']], g: a[ix['평가군']], nm: a[ix['성명']], party: a[ix['정당']],
+    pb: a[ix['정당계열']], c: a[ix['경력분류']], ev: a[ix['분류근거']], re: +a[ix['재선여부']] || 0, gr: a[ix['등급']], og: a[ix['원등급']], vac: a[ix['공석']],
+    ok: a[ix['분석포함']] === '1', sel: a[ix['등급']] === '미선정' ? 0 : 1,
+    na: +a[ix['국회경력여부']], lc: +a[ix['지방의회경력여부']], cs: +a[ix['공무원경력여부']], bh: +a[ix['청와대경력여부']] }));
+  document.getElementById('meta').textContent = `평가연도 ${d.years[0]}–${d.years[d.years.length - 1]} · 분석 ${d.n_obs.toLocaleString()}건(공석 ${d.excluded}건 제외) · 단체장 기준일 매년 ${d.ref.replace('-', '월 ')}일 · 갱신 ${d.updated.slice(0, 10)}`;
+  legend('lg-year'); legend('lg-mix');
+  bindSeg('f-group', 'group', render); bindSeg('f-period', 'period', render);
+  bindSeg('f-model', 'model', drawForest); bindSeg('f-sample', 'sample', drawForest);
+  document.getElementById('q').addEventListener('input', drawTimeline);
+  document.getElementById('sort').addEventListener('change', drawTimeline);
+  const tip = document.getElementById('tip');
+  document.getElementById('t-tl').addEventListener('mouseover', e => { if (e.target.classList.contains('cell')) { tip.innerHTML = tooltipFor(e.target); tip.style.display = 'block'; } });
+  document.getElementById('t-tl').addEventListener('mousemove', e => { tip.style.left = Math.min(e.clientX + 14, innerWidth - 330) + 'px'; tip.style.top = (e.clientY + 14) + 'px'; });
+  document.getElementById('t-tl').addEventListener('mouseout', e => { if (e.target.classList.contains('cell')) tip.style.display = 'none'; });
+  render(); drawForest();
+}).catch(err => { document.getElementById('meta').textContent = '데이터를 불러오지 못했습니다: ' + err; });
 </script>
 </body>
 </html>
